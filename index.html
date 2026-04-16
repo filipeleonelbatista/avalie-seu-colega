@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Avaliação</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --text: #ffffff;
+      --star-border: #b8860b;
+      --star-fill: #ffd700;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      padding: 1.5rem;
+    }
+
+    .wrap {
+      width: 100%;
+      max-width: 28rem;
+      text-align: center;
+    }
+
+    .prompt {
+      font-size: clamp(1rem, 4vw, 1.25rem);
+      line-height: 1.5;
+      margin: 0 0 1.75rem;
+    }
+
+    .prompt .name {
+      font-weight: 700;
+    }
+
+    .thanks {
+      font-size: clamp(1rem, 4vw, 1.25rem);
+      margin: 0 0 1.75rem;
+      display: none;
+    }
+
+    .thanks.visible {
+      display: block;
+    }
+
+    .stars {
+      display: flex;
+      justify-content: center;
+      gap: clamp(0.35rem, 2vw, 0.65rem);
+      flex-wrap: wrap;
+      user-select: none;
+    }
+
+    .star-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      padding: 0.25rem;
+      cursor: pointer;
+      line-height: 0;
+      border-radius: 4px;
+    }
+
+    .star-btn:focus-visible {
+      outline: 2px solid var(--star-fill);
+      outline-offset: 4px;
+    }
+
+    .star-btn svg {
+      width: clamp(2.25rem, 12vw, 3rem);
+      height: auto;
+      display: block;
+    }
+
+    .star-path {
+      fill: transparent;
+      stroke: var(--star-border);
+      stroke-width: 2;
+      stroke-linejoin: round;
+      transition: fill 0.15s ease, stroke 0.15s ease;
+    }
+
+    .star-btn.filled .star-path,
+    .stars[data-hover] .star-btn.hover-fill .star-path {
+      fill: var(--star-fill);
+      stroke: var(--star-fill);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <p class="prompt" id="prompt">
+      Avalie como foi <span class="name" id="displayName"></span>
+    </p>
+    <p class="thanks" id="thanks">Obrigado pela avaliação.</p>
+    <div class="stars" id="stars" role="group" aria-label="Avaliação de 1 a 5 estrelas">
+      <button type="button" class="star-btn" data-value="1" aria-label="1 estrela">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="star-path" d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.7L12 16.9l-5.2 2.7 1-5.7-4.2-4.1 5.8-.8L12 3.5z"/></svg>
+      </button>
+      <button type="button" class="star-btn" data-value="2" aria-label="2 estrelas">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="star-path" d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.7L12 16.9l-5.2 2.7 1-5.7-4.2-4.1 5.8-.8L12 3.5z"/></svg>
+      </button>
+      <button type="button" class="star-btn" data-value="3" aria-label="3 estrelas">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="star-path" d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.7L12 16.9l-5.2 2.7 1-5.7-4.2-4.1 5.8-.8L12 3.5z"/></svg>
+      </button>
+      <button type="button" class="star-btn" data-value="4" aria-label="4 estrelas">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="star-path" d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.7L12 16.9l-5.2 2.7 1-5.7-4.2-4.1 5.8-.8L12 3.5z"/></svg>
+      </button>
+      <button type="button" class="star-btn" data-value="5" aria-label="5 estrelas">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="star-path" d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.7L12 16.9l-5.2 2.7 1-5.7-4.2-4.1 5.8-.8L12 3.5z"/></svg>
+      </button>
+    </div>
+  </div>
+  <script>
+    (function () {
+      function getNameFromUrl() {
+        var params = new URLSearchParams(window.location.search);
+        var raw = params.get('name');
+        if (raw === null || raw === '') return 'Alguém';
+        try {
+          return decodeURIComponent(raw.replace(/\+/g, ' '));
+        } catch (e) {
+          return raw;
+        }
+      }
+
+      function capitalizeFirst(str) {
+        if (!str) return str;
+        return str.charAt(0).toLocaleUpperCase('pt-BR') + str.slice(1);
+      }
+
+      var resolvedName = getNameFromUrl();
+      var storageKey = 'avalie_rating_' + encodeURIComponent(resolvedName);
+
+      var displayName = document.getElementById('displayName');
+      var promptEl = document.getElementById('prompt');
+      var thanksEl = document.getElementById('thanks');
+      var starsEl = document.getElementById('stars');
+      var buttons = starsEl.querySelectorAll('.star-btn');
+
+      displayName.textContent = capitalizeFirst(resolvedName);
+
+      function setHoverFill(value) {
+        starsEl.removeAttribute('data-hover');
+        buttons.forEach(function (btn) {
+          btn.classList.remove('hover-fill');
+        });
+        if (value === null) return;
+        starsEl.setAttribute('data-hover', '1');
+        var v = Number(value);
+        buttons.forEach(function (btn) {
+          if (Number(btn.getAttribute('data-value')) <= v) {
+            btn.classList.add('hover-fill');
+          }
+        });
+      }
+
+      function setFilled(value) {
+        buttons.forEach(function (btn) {
+          var n = Number(btn.getAttribute('data-value'));
+          btn.classList.toggle('filled', n <= value);
+        });
+      }
+
+      function applySavedState() {
+        try {
+          var raw = localStorage.getItem(storageKey);
+          if (raw === null) return;
+          var saved = JSON.parse(raw);
+          if (saved && typeof saved.rating === 'number' && saved.rating >= 1 && saved.rating <= 5) {
+            setFilled(saved.rating);
+            promptEl.style.display = 'none';
+            thanksEl.classList.add('visible');
+          }
+        } catch (e) {
+          /* ignore */
+        }
+      }
+
+      starsEl.addEventListener('mouseleave', function () {
+        setHoverFill(null);
+      });
+
+      buttons.forEach(function (btn) {
+        btn.addEventListener('mouseenter', function () {
+          setHoverFill(btn.getAttribute('data-value'));
+        });
+
+        btn.addEventListener('click', function () {
+          var rating = Number(btn.getAttribute('data-value'));
+          setFilled(rating);
+          setHoverFill(null);
+          try {
+            localStorage.setItem(storageKey, JSON.stringify({ rating: rating }));
+          } catch (e) {
+            /* ignore */
+          }
+          promptEl.style.display = 'none';
+          thanksEl.classList.add('visible');
+        });
+      });
+
+      applySavedState();
+    })();
+  </script>
+</body>
+</html>
